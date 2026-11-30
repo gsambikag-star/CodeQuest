@@ -1,16 +1,29 @@
 
 import { useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
+import { useAuth } from "../context/AuthContext";
+import { logoutUser } from "../services/auth";
 import "./Navbar.css";
 
 function Navbar() {
   const [menuOpen, setMenuOpen] = useState(false);
+  const { user } = useAuth();
+  const navigate = useNavigate();
 
   const closeMenu = () => setMenuOpen(false);
 
+  const handleLogout = async () => {
+    try {
+      await logoutUser();
+      closeMenu();
+      navigate("/login");
+    } catch (error) {
+      console.error("Logout failed:", error);
+    }
+  };
+
   return (
     <nav className="navbar">
-
       <Link to="/" className="logo" onClick={closeMenu}>
         <span className="logo-icon">⌘</span>
         CodeQuest
@@ -26,7 +39,6 @@ function Navbar() {
       </button>
 
       <div className={`nav-menu ${menuOpen ? "active" : ""}`}>
-
         <div className="nav-links">
           <Link to="/" onClick={closeMenu}>Home</Link>
           <Link to="/learning" onClick={closeMenu}>Learning Paths</Link>
@@ -35,17 +47,44 @@ function Navbar() {
         </div>
 
         <div className="nav-buttons">
-          <Link to="/login" className="login-btn" onClick={closeMenu}>
-            Login
-          </Link>
+          {user ? (
+            <>
+              <Link
+                to="/profile"
+                className="login-btn"
+                onClick={closeMenu}
+              >
+                Profile
+              </Link>
 
-          <Link to="/register" className="signup-btn" onClick={closeMenu}>
-            Sign Up
-          </Link>
+              <button
+                className="signup-btn"
+                onClick={handleLogout}
+              >
+                Logout
+              </button>
+            </>
+          ) : (
+            <>
+              <Link
+                to="/login"
+                className="login-btn"
+                onClick={closeMenu}
+              >
+                Login
+              </Link>
+
+              <Link
+                to="/register"
+                className="signup-btn"
+                onClick={closeMenu}
+              >
+                Sign Up
+              </Link>
+            </>
+          )}
         </div>
-
       </div>
-
     </nav>
   );
 }

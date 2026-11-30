@@ -3,15 +3,21 @@ import { BrowserRouter, Routes, Route } from "react-router-dom";
 
 import Navbar from "./components/Navbar";
 import Home from "./pages/Home";
+import Register from "./pages/Register";
+import Login from "./pages/Login";
+import ProtectedRoute from "./components/ProtectedRoute";
+import Profile from "./pages/Profile";
 
 // Temporary page component
 function PlaceholderPage({ title, description }) {
   return (
-    <div style={{
-      textAlign: "center",
-      padding: "100px 20px",
-      minHeight: "80vh"
-    }}>
+    <div
+      style={{
+        textAlign: "center",
+        padding: "100px 20px",
+        minHeight: "80vh"
+      }}
+    >
       <h1 style={{ color: "#a78bfa", fontSize: "36px" }}>
         {title}
       </h1>
@@ -30,65 +36,61 @@ function PlaceholderPage({ title, description }) {
 function App() {
   return (
     <BrowserRouter>
-
       <Navbar />
 
       <Routes>
-
+        {/* Public routes */}
         <Route path="/" element={<Home />} />
+        <Route path="/register" element={<Register />} />
+        <Route path="/login" element={<Login />} />
 
-        <Route
-          path="/register"
-          element={
-            <PlaceholderPage
-              title="Join CodeQuest"
-              description="Create your account and begin your coding adventure."
-            />
-          }
-        />
-
-        <Route
-          path="/login"
-          element={
-            <PlaceholderPage
-              title="Welcome Back!"
-              description="Login to continue your coding journey."
-            />
-          }
-        />
-
+        {/* Protected routes */}
         <Route
           path="/learning"
           element={
-            <PlaceholderPage
-              title="Learning Paths"
-              description="Explore Python, Java, C and JavaScript."
-            />
+            <ProtectedRoute>
+              <PlaceholderPage
+                title="Learning Paths"
+                description="Explore Python, Java, C and JavaScript."
+              />
+            </ProtectedRoute>
+          }
+        />
+
+        <Route
+          path="/profile"
+          element={
+            <ProtectedRoute>
+              <Profile />
+            </ProtectedRoute>
           }
         />
 
         <Route
           path="/challenges"
           element={
-            <PlaceholderPage
-              title="Coding Challenges"
-              description="Test your programming skills."
-            />
+            <ProtectedRoute>
+              <PlaceholderPage
+                title="Coding Challenges"
+                description="Test your programming skills."
+              />
+            </ProtectedRoute>
           }
         />
 
         <Route
           path="/leaderboard"
           element={
-            <PlaceholderPage
-              title="Leaderboard"
-              description="See how you rank against other learners."
-            />
+            <ProtectedRoute>
+              <PlaceholderPage
+                title="Leaderboard"
+                description="See how you rank against other learners."
+              />
+            </ProtectedRoute>
           }
         />
 
       </Routes>
-
     </BrowserRouter>
   );
 }
