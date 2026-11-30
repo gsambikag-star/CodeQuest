@@ -1,0 +1,126 @@
+
+/* NAVBAR */
+
+.navbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 20px 7%;
+  background: #11111f;
+  border-bottom: 1px solid #25253a;
+  position: relative;
+  z-index: 100;
+}
+
+/* LOGO */
+
+.logo {
+  font-size: 24px;
+  font-weight: 800;
+  color: #a78bfa;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.logo-icon {
+  margin-right: 10px;
+}
+
+/* NAVIGATION MENU */
+
+.nav-menu {
+  display: flex;
+  align-items: center;
+  gap: 35px;
+}
+
+.nav-links {
+  display: flex;
+  gap: 30px;
+}
+
+.nav-links a,
+.login-btn {
+  color: #c4c4d4;
+  text-decoration: none;
+  font-size: 14px;
+  transition: 0.3s;
+}
+
+.nav-links a:hover,
+.login-btn:hover {
+  color: #a78bfa;
+}
+
+/* LOGIN AND SIGNUP */
+
+.nav-buttons {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+}
+
+.signup-btn {
+  background: #8b5cf6;
+  color: white;
+  padding: 11px 20px;
+  border-radius: 8px;
+  text-decoration: none;
+  font-size: 14px;
+  transition: 0.3s;
+}
+
+.signup-btn:hover {
+  background: #7c3aed;
+}
+
+/* HAMBURGER BUTTON */
+
+.menu-toggle {
+  display: none;
+  background: transparent;
+  border: none;
+  color: white;
+  font-size: 26px;
+  cursor: pointer;
+}
+
+/* MOBILE RESPONSIVENESS */
+
+@media (max-width: 768px) {
+
+  .navbar {
+    padding: 18px 6%;
+  }
+
+  .menu-toggle {
+    display: block;
+  }
+
+  .nav-menu {
+    display: none;
+    position: absolute;
+    top: 100%;
+    left: 0;
+    width: 100%;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 25px;
+    padding: 25px 6%;
+    background: #11111f;
+    border-bottom: 1px solid #39304f;
+  }
+
+  .nav-menu.active {
+    display: flex;
+  }
+
+  .nav-links {
+    flex-direction: column;
+    gap: 22px;
+  }
+
+  .nav-buttons {
+    gap: 25px;
+  }
+}
