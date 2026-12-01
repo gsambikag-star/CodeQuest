@@ -1,0 +1,409 @@
+
+import { useState, useEffect } from "react";
+import { useAuth } from "../context/AuthContext";
+import {
+  completeLesson,
+  getCompletedLessons,
+} from "../services/userService";
+import lessonData from "../data/lessonData";
+import "./Learning.css";
+
+function Learning() {
+  // Authentication
+  const { user } = useAuth();
+
+  // State variables
+  const [selectedLanguage, setSelectedLanguage] = useState("");
+  const [selectedLevel, setSelectedLevel] = useState("Beginner");
+  const [selectedTopic, setSelectedTopic] = useState("");
+
+  const [completedLessons, setCompletedLessons] = useState([]);
+  const [progressLoading, setProgressLoading] = useState(true);
+
+  const [savingLesson, setSavingLesson] = useState(false);
+
+  // Programming languages
+  const languages = [
+    {
+      name: "Python",
+      icon: "🐍",
+      description: "Learn Python from basics to advanced concepts.",
+      level: "Beginner Friendly",
+    },
+    {
+      name: "Java",
+      icon: "☕",
+      description: "Master object-oriented programming with Java.",
+      level: "Beginner Friendly",
+    },
+    {
+      name: "C Programming",
+      icon: "💻",
+      description: "Understand programming fundamentals using C.",
+      level: "Beginner Friendly",
+    },
+    {
+      name: "JavaScript",
+      icon: "🌐",
+      description: "Build interactive websites and web applications.",
+      level: "Beginner Friendly",
+    },
+  ];
+
+  // Difficulty-wise topics
+  const topics = {
+    Python: {
+      Beginner: [
+        "Introduction to Python",
+        "Variables and Data Types",
+        "Operators",
+        "Conditional Statements",
+        "Loops",
+      ],
+      Intermediate: [
+        "Functions",
+        "Lists and Tuples",
+        "Dictionaries and Sets",
+        "File Handling",
+        "Exception Handling",
+      ],
+      Advanced: [
+        "Object-Oriented Programming",
+        "Decorators",
+        "Generators",
+        "Multithreading",
+        "Advanced Python Modules",
+      ],
+    },
+
+    Java: {
+      Beginner: [
+        "Introduction to Java",
+        "Variables and Data Types",
+        "Operators",
+        "Conditional Statements",
+        "Loops",
+      ],
+      Intermediate: [
+        "Arrays and Strings",
+        "Methods",
+        "Inheritance",
+        "Polymorphism",
+        "Exception Handling",
+      ],
+      Advanced: [
+        "Collections Framework",
+        "Multithreading",
+        "Generics",
+        "Lambda Expressions",
+        "Stream API",
+      ],
+    },
+
+    "C Programming": {
+      Beginner: [
+        "Introduction to C",
+        "Variables and Data Types",
+        "Operators",
+        "Conditional Statements",
+        "Loops",
+      ],
+      Intermediate: [
+        "Arrays and Strings",
+        "Functions",
+        "Pointers",
+        "Structures and Unions",
+        "File Handling",
+      ],
+      Advanced: [
+        "Dynamic Memory Allocation",
+        "Function Pointers",
+        "Advanced Pointers",
+        "Preprocessor Directives",
+        "Data Structures in C",
+      ],
+    },
+
+    JavaScript: {
+      Beginner: [
+        "Introduction to JavaScript",
+        "Variables and Data Types",
+        "Operators",
+        "Conditional Statements",
+        "Loops",
+      ],
+      Intermediate: [
+        "Functions",
+        "Arrays and Objects",
+        "DOM Manipulation",
+        "Events",
+        "Array Methods",
+      ],
+      Advanced: [
+        "Closures",
+        "Promises",
+        "Async and Await",
+        "Advanced DOM",
+        "ES6 Modules",
+      ],
+    },
+  };
+
+  // Load completed lessons from Firebase
+  useEffect(() => {
+    const loadProgress = async () => {
+      if (!user?.uid) {
+        setProgressLoading(false);
+        return;
+      }
+
+      try {
+        const lessons = await getCompletedLessons(user.uid);
+        setCompletedLessons(lessons);
+      } catch (error) {
+        console.error("Unable to load progress:", error);
+      } finally {
+        setProgressLoading(false);
+      }
+    };
+
+    loadProgress();
+  }, [user?.uid]);
+
+  // Get selected lesson content
+  const currentLesson =
+    selectedLanguage && selectedTopic
+      ? lessonData[selectedLanguage]?.[selectedTopic]
+      : null;
+
+  // Generate unique lesson ID
+  const lessonId =
+    selectedLanguage && selectedLevel && selectedTopic
+      ? `${selectedLanguage}-${selectedLevel}-${selectedTopic}`
+      : "";
+
+  // Check whether lesson is completed
+  const isCompleted = completedLessons.includes(lessonId);
+
+  const selectedTopics = selectedLanguage
+  ? topics[selectedLanguage][selectedLevel]
+  : [];
+
+const completedCount = selectedTopics.filter((topic) => {
+  const id = `${selectedLanguage}-${selectedLevel}-${topic}`;
+  return completedLessons.includes(id);
+}).length;
+
+const progressPercentage = selectedTopics.length
+  ? Math.round((completedCount / selectedTopics.length) * 100)
+  : 0;
+
+  const handleCompleteLesson = async () => {
+  if (!user?.uid || !lessonId || !currentLesson) return;
+
+  try {
+    setSavingLesson(true);
+
+    await completeLesson(user.uid, lessonId);
+
+    setCompletedLessons((previous) => [
+      ...previous,
+      lessonId,
+    ]);
+  } catch (error) {
+    console.error("Unable to complete lesson:", error);
+    alert("Unable to save your progress. Please try again.");
+  } finally {
+    setSavingLesson(false);
+  }
+};
+
+  return (
+    <div className="learning-page">
+      <h1>Choose Your Learning Path 🚀</h1>
+
+      <p>
+        Pick a programming language and start your coding journey!
+      </p>
+
+      {/* Difficulty Selection */}
+      <div className="level-selector">
+        <h3>Choose Your Difficulty</h3>
+
+        {["Beginner", "Intermediate", "Advanced"].map((level) => (
+          <button
+            key={level}
+            className={
+              selectedLevel === level ? "active-level" : ""
+            }
+            onClick={() => {
+              setSelectedLevel(level);
+              setSelectedTopic("");
+            }}
+          >
+            {level}
+          </button>
+        ))}
+      </div>
+
+      {/* Programming Language Cards */}
+      <div className="language-grid">
+        {languages.map((language) => (
+          <div
+            className={`language-card ${
+              selectedLanguage === language.name ? "selected" : ""
+            }`}
+            key={language.name}
+          >
+            <div className="language-icon">{language.icon}</div>
+
+            <h2>{language.name}</h2>
+
+            <p>{language.description}</p>
+
+            <span>{language.level}</span>
+
+            <button
+              onClick={() => {
+                setSelectedLanguage(language.name);
+                setSelectedTopic("");
+              }}
+            >
+              Select Path
+            </button>
+          </div>
+        ))}
+      </div>
+
+      {/* Topic List */}
+      {selectedLanguage && (
+        <div className="topics-section">
+            <div className="learning-progress">
+  <div className="progress-heading">
+    <span>Learning Progress</span>
+    <strong>{progressPercentage}%</strong>
+  </div>
+
+  <div className="progress-track">
+    <div
+      className="progress-fill"
+      style={{ width: `${progressPercentage}%` }}
+    />
+  </div>
+
+  <p>
+    {completedCount} of {selectedTopics.length} lessons completed
+  </p>
+</div>
+          <h2>{selectedLanguage} Learning Path 📚</h2>
+
+          <p>
+            {selectedLevel} Level - Choose a topic and start learning.
+          </p>
+
+          <div className="topics-grid">
+            {topics[selectedLanguage][selectedLevel].map(
+              (topic, index) => {
+                const id = `${selectedLanguage}-${selectedLevel}-${topic}`;
+                const completed = completedLessons.includes(id);
+
+                return (
+                  <div className="topic-card" key={topic}>
+                    <span>Lesson {index + 1}</span>
+
+                    <h3>{topic}</h3>
+
+                    {completed && (
+                      <p className="completed-label">
+                        ✓ Completed
+                      </p>
+                    )}
+
+                    <button
+                      onClick={() => setSelectedTopic(topic)}
+                    >
+                      {completed ? "Review Lesson" : "Explore Lesson"}
+                    </button>
+                  </div>
+                );
+              }
+            )}
+          </div>
+        </div>
+      )}
+
+      {/* Lesson Content */}
+      {selectedTopic && (
+        <div className="lesson-section">
+          {currentLesson ? (
+            <>
+              <h2>📖 {selectedTopic}</h2>
+
+              <h3>Introduction</h3>
+
+              <p>{currentLesson.description}</p>
+
+              <h3>What you will learn</h3>
+
+              <ul>
+                {currentLesson.concepts.map((concept, index) => (
+                  <li key={index}>{concept}</li>
+                ))}
+              </ul>
+
+              <h3>Code Example</h3>
+
+              <pre className="lesson-code">
+                <code>{currentLesson.example}</code>
+              </pre>
+
+              <h3>Expected Output</h3>
+
+              <pre className="lesson-output">
+                {currentLesson.output}
+              </pre>
+            </>
+          ) : (
+            <>
+              <h2>📚 {selectedTopic}</h2>
+
+              <p>
+                This lesson is coming soon! We are preparing its
+                explanation and examples.
+              </p>
+            </>
+          )}
+
+          
+{progressLoading ? (
+  <p>Loading your learning progress...</p>
+) : (
+  <>
+    <p>
+      {isCompleted
+        ? "✓ You have completed this lesson!"
+        : "This lesson is not completed yet."}
+    </p>
+
+    {!isCompleted && currentLesson && (
+      <button
+        onClick={handleCompleteLesson}
+        disabled={savingLesson}
+      >
+        {savingLesson ? "Saving..." : "Mark as Completed ✓"}
+      </button>
+    )}
+  </>
+)}
+
+
+          <button onClick={() => setSelectedTopic("")}>
+            Back to Topics
+          </button>
+        </div>
+      )}
+    </div>
+  );
+}
+
+export default Learning;

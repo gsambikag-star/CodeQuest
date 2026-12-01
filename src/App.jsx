@@ -7,6 +7,7 @@ import Register from "./pages/Register";
 import Login from "./pages/Login";
 import ProtectedRoute from "./components/ProtectedRoute";
 import Profile from "./pages/Profile";
+import Learning from "./pages/Learning";
 
 // Temporary page component
 function PlaceholderPage({ title, description }) {
@@ -49,10 +50,7 @@ function App() {
           path="/learning"
           element={
             <ProtectedRoute>
-              <PlaceholderPage
-                title="Learning Paths"
-                description="Explore Python, Java, C and JavaScript."
-              />
+              <Learning />
             </ProtectedRoute>
           }
         />
