@@ -8,6 +8,10 @@ import Login from "./pages/Login";
 import ProtectedRoute from "./components/ProtectedRoute";
 import Profile from "./pages/Profile";
 import Learning from "./pages/Learning";
+import Challenges from "./pages/Challenges";
+import QuizChallenges from "./pages/QuizChallenges";
+import CodingProblems from "./pages/CodingProblems";
+
 
 // Temporary page component
 function PlaceholderPage({ title, description }) {
@@ -65,17 +69,29 @@ function App() {
         />
 
         <Route
-          path="/challenges"
-          element={
-            <ProtectedRoute>
-              <PlaceholderPage
-                title="Coding Challenges"
-                description="Test your programming skills."
-              />
-            </ProtectedRoute>
-          }
-        />
-
+  path="/challenges"
+  element={
+    <ProtectedRoute>
+      <Challenges />
+    </ProtectedRoute>
+  }
+/>
+<Route
+  path="/challenges/quiz"
+  element={
+    <ProtectedRoute>
+      <QuizChallenges />
+    </ProtectedRoute>
+  }
+/>
+<Route
+  path="/challenges/coding"
+  element={
+    <ProtectedRoute>
+      <CodingProblems />
+    </ProtectedRoute>
+  }
+/>
         <Route
           path="/leaderboard"
           element={

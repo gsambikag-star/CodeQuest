@@ -5,7 +5,8 @@ import {
   getDoc,
   serverTimestamp,
   updateDoc,
-  arrayUnion
+  arrayUnion,
+  runTransaction
 } from "firebase/firestore";
 
 import { db } from "../firebase";
@@ -27,7 +28,6 @@ export const createUserProfile = async (user, username) => {
 // Get user profile from Firestore
 export const getUserProfile = async (uid) => {
   const userRef = doc(db, "users", uid);
-
   const document = await getDoc(userRef);
 
   if (document.exists()) {
@@ -36,6 +36,7 @@ export const getUserProfile = async (uid) => {
 
   return null;
 };
+
 // Mark a lesson as completed
 export const completeLesson = async (uid, lessonId) => {
   const userRef = doc(db, "users", uid);
@@ -48,7 +49,6 @@ export const completeLesson = async (uid, lessonId) => {
 // Get completed lessons
 export const getCompletedLessons = async (uid) => {
   const userRef = doc(db, "users", uid);
-
   const document = await getDoc(userRef);
 
   if (document.exists()) {
@@ -56,4 +56,51 @@ export const getCompletedLessons = async (uid) => {
   }
 
   return [];
+};
+
+// Award XP after completing a quiz
+export const awardQuizXP = async (uid, quizId, correctAnswers) => {
+  const userRef = doc(db, "users", uid);
+
+  return await runTransaction(db, async (transaction) => {
+    const userDocument = await transaction.get(userRef);
+
+    if (!userDocument.exists()) {
+      throw new Error("User profile not found.");
+    }
+
+    const userData = userDocument.data();
+
+    const completedQuizzes = userData.completedQuizzes || [];
+
+    // Prevent duplicate XP rewards
+    if (completedQuizzes.includes(quizId)) {
+      return {
+        awarded: false,
+        message: "XP already awarded for this quiz."
+      };
+    }
+
+    // 10 XP per correct answer + 20 completion bonus
+    const earnedXP = correctAnswers * 10 + 20;
+
+    const currentXP = userData.xp || 0;
+    const newXP = currentXP + earnedXP;
+
+    // Every 100 XP increases the level
+    const newLevel = Math.floor(newXP / 100) + 1;
+
+    transaction.update(userRef, {
+      xp: newXP,
+      level: newLevel,
+      completedQuizzes: arrayUnion(quizId)
+    });
+
+    return {
+      awarded: true,
+      earnedXP,
+      totalXP: newXP,
+      level: newLevel
+    };
+  });
 };
