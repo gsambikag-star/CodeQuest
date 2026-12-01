@@ -3,6 +3,8 @@ import { useState } from "react";
 import "./CodingProblems.css";
 import Editor from "@monaco-editor/react";
 import { loadPyodide } from "pyodide";
+import { useAuth } from "../context/AuthContext";
+import { awardCodingProblemXP } from "../services/userService";
 
 const problems = [
   {
@@ -95,6 +97,7 @@ function compareResults(actual, expected) {
 }
 
 function CodingProblems() {
+  const { user } = useAuth();
   const [selectedProblem, setSelectedProblem] = useState(problems[0]);
   const [language, setLanguage] = useState("python");
 
@@ -109,6 +112,7 @@ function CodingProblems() {
 
   const [pyodide, setPyodide] = useState(null);
   const [testResults, setTestResults] = useState([]);
+  const [rewardMessage, setRewardMessage] = useState("");
 
   // Initialize Python runtime
   const initializePython = async () => {
@@ -131,6 +135,7 @@ function CodingProblems() {
   // Clear previous results
   const clearResults = () => {
     setTestResults([]);
+    setRewardMessage("");
     setOutput("No output yet. Run your code to see results.");
   };
 
@@ -208,6 +213,7 @@ sys.stdout = io.StringIO()
   const runTests = async () => {
     setIsSubmitting(true);
     setTestResults([]);
+    setRewardMessage("");
     setOutput("Checking your solution...");
 
     let runtime = null;
@@ -319,11 +325,33 @@ sys.stdout = io.StringIO()
 
       const totalCount = results.length;
 
-      setOutput(
-        passedCount === totalCount
-          ? `All tests passed! ${passedCount}/${totalCount}`
-          : `${passedCount}/${totalCount} test cases passed. Keep trying!`
-      );
+      if (passedCount === totalCount && totalCount > 0) {
+        setOutput(`All tests passed! ${passedCount}/${totalCount}`);
+
+        if (user?.uid) {
+          try {
+            const reward = await awardCodingProblemXP(
+              user.uid,
+              selectedProblem.id
+            );
+
+            setRewardMessage(
+              reward.awarded
+                ? `🎉 Accepted! You earned ${reward.earnedXP} XP. Total XP: ${reward.totalXP}.`
+                : "✓ Correct solution! You have already received XP for this problem."
+            );
+          } catch (rewardError) {
+            console.error("Unable to save coding XP:", rewardError);
+            setRewardMessage(
+              "Your solution passed, but the XP reward could not be saved. Please check your connection and try again."
+            );
+          }
+        }
+      } else {
+        setOutput(
+          `${passedCount}/${totalCount} test cases passed. Keep trying!`
+        );
+      }
     } catch (error) {
       setOutput(`Submission Error: ${error.message}`);
       setTestResults([]);
@@ -459,6 +487,13 @@ sys.stdout = io.StringIO()
             <h3>Output</h3>
             <pre>{output}</pre>
           </div>
+
+          {rewardMessage && (
+            <div className="output-container" style={{ borderColor: "#8b5cf6" }}>
+              <h3>XP Reward</h3>
+              <p style={{ color: "#c4b5fd" }}>{rewardMessage}</p>
+            </div>
+          )}
 
           {/* Test Results */}
           {testResults.length > 0 && (

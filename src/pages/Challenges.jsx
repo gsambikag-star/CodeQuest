@@ -23,6 +23,15 @@ function Challenges() {
       path: "/challenges/coding"
     },
     {
+      icon: "🐉",
+      title: "Boss Battle Arena",
+      description:
+        "Take on a special challenge, prove your programming knowledge and earn bonus XP.",
+      level: "Special Challenge",
+      status: "Fight the Boss",
+      path: "/challenges/boss"
+    },
+    {
       icon: "🐞",
       title: "Debugging Arena",
       description:

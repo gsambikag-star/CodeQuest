@@ -21,6 +21,7 @@ function Learning() {
   const [progressLoading, setProgressLoading] = useState(true);
 
   const [savingLesson, setSavingLesson] = useState(false);
+  const [lessonRewardMessage, setLessonRewardMessage] = useState("");
 
   // Programming languages
   const languages = [
@@ -199,24 +200,30 @@ const progressPercentage = selectedTopics.length
   : 0;
 
   const handleCompleteLesson = async () => {
-  if (!user?.uid || !lessonId || !currentLesson) return;
+    if (!user?.uid || !lessonId || !currentLesson || isCompleted) return;
 
-  try {
-    setSavingLesson(true);
+    try {
+      setSavingLesson(true);
+      setLessonRewardMessage("");
 
-    await completeLesson(user.uid, lessonId);
+      const result = await completeLesson(user.uid, lessonId);
 
-    setCompletedLessons((previous) => [
-      ...previous,
-      lessonId,
-    ]);
-  } catch (error) {
-    console.error("Unable to complete lesson:", error);
-    alert("Unable to save your progress. Please try again.");
-  } finally {
-    setSavingLesson(false);
-  }
-};
+      setCompletedLessons((previous) =>
+        previous.includes(lessonId) ? previous : [...previous, lessonId]
+      );
+
+      setLessonRewardMessage(
+        result.awarded
+          ? `🎉 Lesson completed! You earned ${result.earnedXP} XP. Total XP: ${result.totalXP}.`
+          : "You have already completed this lesson."
+      );
+    } catch (error) {
+      console.error("Unable to complete lesson:", error);
+      alert("Unable to save your progress. Please try again.");
+    } finally {
+      setSavingLesson(false);
+    }
+  };
 
   return (
     <div className="learning-page">
@@ -396,6 +403,12 @@ const progressPercentage = selectedTopics.length
   </>
 )}
 
+
+          {lessonRewardMessage && (
+            <p style={{ color: "#c4b5fd", marginTop: "15px", fontWeight: 600 }}>
+              {lessonRewardMessage}
+            </p>
+          )}
 
           <button onClick={() => setSelectedTopic("")}>
             Back to Topics

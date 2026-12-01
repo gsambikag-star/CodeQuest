@@ -11,6 +11,7 @@ import Learning from "./pages/Learning";
 import Challenges from "./pages/Challenges";
 import QuizChallenges from "./pages/QuizChallenges";
 import CodingProblems from "./pages/CodingProblems";
+import BossBattles from "./pages/BossBattles";
 
 
 // Temporary page component
@@ -92,6 +93,15 @@ function App() {
     </ProtectedRoute>
   }
 />
+        <Route
+          path="/challenges/boss"
+          element={
+            <ProtectedRoute>
+              <BossBattles />
+            </ProtectedRoute>
+          }
+        />
+
         <Route
           path="/leaderboard"
           element={

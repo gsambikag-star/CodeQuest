@@ -350,8 +350,11 @@ const nextQuestion = () => {
 );
 
     if (result.awarded) {
+      const badgeText = result.newBadges?.length
+        ? ` New badge unlocked: ${result.newBadges.join(", ")}!`
+        : "";
       setRewardMessage(
-        `🎉 You earned ${result.earnedXP} XP! Total XP: ${result.totalXP}`
+        `🎉 You earned ${result.earnedXP} XP! Total XP: ${result.totalXP}.${badgeText}`
       );
     } else {
       setRewardMessage("You have already received XP for this quiz.");

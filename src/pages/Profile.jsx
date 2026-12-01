@@ -1,7 +1,9 @@
-
 import { useAuth } from "../context/AuthContext";
 import { logoutUser } from "../services/auth";
-import { getUserProfile } from "../services/userService";
+import {
+  ACHIEVEMENTS,
+  getUserProfile,
+} from "../services/userService";
 import { useNavigate } from "react-router-dom";
 import { useEffect, useState } from "react";
 import "./Profile.css";
@@ -9,13 +11,13 @@ import "./Profile.css";
 function Profile() {
   const { user } = useAuth();
   const navigate = useNavigate();
-
   const [profile, setProfile] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
-  // Fetch profile information from Firestore
   useEffect(() => {
+    let active = true;
+
     const fetchProfile = async () => {
       if (!user?.uid) {
         setLoading(false);
@@ -24,146 +26,155 @@ function Profile() {
 
       try {
         setLoading(true);
-
         const data = await getUserProfile(user.uid);
-
-        setProfile(data);
+        if (active) setProfile(data);
       } catch (err) {
         console.error("Profile loading failed:", err);
-        setError("Unable to load profile information.");
+        if (active) setError("Unable to load profile information.");
       } finally {
-        setLoading(false);
+        if (active) setLoading(false);
       }
     };
 
     fetchProfile();
+    return () => {
+      active = false;
+    };
   }, [user?.uid]);
 
-  // Handle Logout
   const handleLogout = async () => {
     try {
       await logoutUser();
       navigate("/login");
-    } catch (error) {
-      console.error("Logout failed:", error);
+    } catch (err) {
+      console.error("Logout failed:", err);
       setError("Unable to logout. Please try again.");
     }
   };
 
-  // Account creation date
+  if (loading) {
+    return <p className="profile-loading">Loading your CodeQuest profile...</p>;
+  }
+
+  const xp = profile?.xp || 0;
+  const level = profile?.level || Math.floor(xp / 100) + 1;
+  const xpProgress = xp % 100;
+  const unlocked = profile?.unlockedBadges || [];
+  const completedLessons = profile?.completedLessons || [];
+  const completedQuizzes = profile?.completedQuizzes || [];
+  const completedCodingProblems = profile?.completedCodingProblems || [];
+  const completedBossBattles = profile?.completedBossBattles || [];
+  const streak = profile?.streak || 0;
+  const bestStreak = profile?.bestStreak || 0;
+  const streakFreezes = profile?.streakFreezes ?? 1;
+
   const createdDate = user?.metadata?.creationTime
     ? new Date(user.metadata.creationTime).toLocaleDateString()
     : "Not available";
 
-  // Calculate XP progress within the current 100 XP interval
-  const xp = profile?.xp ?? 0;
-  const xpProgress = Math.min(xp % 100, 100);
-
-  if (loading) {
-    return (
-      <p style={{ textAlign: "center", padding: "50px", color: "white" }}>
-        Loading profile...
-      </p>
-    );
-  }
-
   return (
     <div className="profile-page">
-      <div className="profile-card">
-
-        {/* Profile Avatar */}
-        <div className="profile-avatar">
-          {(profile?.username || user?.email || "U")
-            .charAt(0)
-            .toUpperCase()}
-        </div>
-
-        {/* Profile Heading */}
-        <h1>{profile?.username || "CodeQuest Player"}</h1>
-
-        <p className="profile-subtitle">
-          Your CodeQuest player profile
-        </p>
-
-        {/* Level Badge */}
-        <div className="profile-level">
-          🏆 Level {profile?.level ?? 1}
-        </div>
-
-        {/* XP Progress Section */}
-        <div className="profile-xp">
-
-          <div className="profile-xp-header">
-            <span>Experience Points</span>
-            <span>{xp} XP</span>
+      <div className="profile-dashboard">
+        <section className="profile-hero">
+          <div className="profile-avatar">
+            {(profile?.username || user?.email || "U").charAt(0).toUpperCase()}
           </div>
+          <div>
+            <p className="profile-eyebrow">CODEQUEST PLAYER PROFILE</p>
+            <h1>{profile?.username || "CodeQuest Player"}</h1>
+            <p className="profile-subtitle">{user?.email}</p>
+            <span className="profile-level">🏆 Level {level}</span>
+          </div>
+        </section>
 
+        <section className="profile-xp">
+          <div className="profile-section-heading">
+            <div>
+              <h2>Experience Points</h2>
+              <p>Keep learning to reach your next level.</p>
+            </div>
+            <strong>{xp} XP</strong>
+          </div>
           <div className="profile-xp-bar">
-            <div
-              className="profile-xp-fill"
-              style={{
-                width: `${xpProgress}%`
-              }}
-            />
+            <div className="profile-xp-fill" style={{ width: `${xpProgress}%` }} />
           </div>
+          <div className="profile-xp-foot">
+            <span>Level {level}</span>
+            <span>{xpProgress}/100 XP to next level</span>
+          </div>
+        </section>
 
-          <p style={{
-            color: "#aaa8bc",
-            fontSize: "12px",
-            marginTop: "10px"
-          }}>
-            {xpProgress} / 100 XP progress
+        <section className="profile-stats-grid">
+          <div className="profile-stat-card">
+            <span className="profile-stat-icon">🔥</span>
+            <strong>{streak} days</strong>
+            <span>Current streak</span>
+          </div>
+          <div className="profile-stat-card">
+            <span className="profile-stat-icon">🏆</span>
+            <strong>{bestStreak} days</strong>
+            <span>Best streak</span>
+          </div>
+          <div className="profile-stat-card">
+            <span className="profile-stat-icon">❄️</span>
+            <strong>{streakFreezes}</strong>
+            <span>Streak freezes</span>
+          </div>
+          <div className="profile-stat-card">
+            <span className="profile-stat-icon">🎖️</span>
+            <strong>{unlocked.length}/{ACHIEVEMENTS.length}</strong>
+            <span>Badges unlocked</span>
+          </div>
+        </section>
+
+        <section className="profile-freeze-note">
+          <strong>❄️ How Streak Freeze works</strong>
+          <p>
+            You start with one freeze. If you miss exactly one day, CodeQuest
+            automatically uses it to protect your current streak. Your streak
+            updates when you complete another activity.
           </p>
+        </section>
 
-        </div>
-
-        {/* Profile Details */}
-        <div className="profile-details">
-
-          <div className="profile-item">
-            <span>Username</span>
-            <p>{profile?.username || "Not available"}</p>
+        <section className="profile-achievements">
+          <div className="profile-section-heading">
+            <div>
+              <h2>Achievement Badges</h2>
+              <p>Unlock badges by reaching learning milestones.</p>
+            </div>
           </div>
-
-          <div className="profile-item">
-            <span>Email Address</span>
-            <p>{user?.email || "Not available"}</p>
+          <div className="achievement-grid">
+            {ACHIEVEMENTS.map((badge) => {
+              const isUnlocked = unlocked.includes(badge.id);
+              return (
+                <div
+                  className={`achievement-card ${isUnlocked ? "unlocked" : "locked"}`}
+                  key={badge.id}
+                >
+                  <span className="achievement-icon">{isUnlocked ? badge.icon : "🔒"}</span>
+                  <strong>{badge.name}</strong>
+                  <p>{badge.description}</p>
+                  <span className="achievement-status">
+                    {isUnlocked ? "Unlocked" : "Locked"}
+                  </span>
+                </div>
+              );
+            })}
           </div>
+        </section>
 
-          <div className="profile-item">
-            <span>Experience Points</span>
-            <p>{xp} XP</p>
-          </div>
+        <section className="profile-details-grid">
+          <div className="profile-detail"><span>Username</span><strong>{profile?.username || "Not available"}</strong></div>
+          <div className="profile-detail"><span>Email address</span><strong>{user?.email || "Not available"}</strong></div>
+          <div className="profile-detail"><span>Lessons completed</span><strong>{completedLessons.length}</strong></div>
+          <div className="profile-detail"><span>Quizzes completed</span><strong>{completedQuizzes.length}</strong></div>
+          <div className="profile-detail"><span>Coding problems solved</span><strong>{completedCodingProblems.length}</strong></div>
+          <div className="profile-detail"><span>Boss battles won</span><strong>{completedBossBattles.length}</strong></div>
+          <div className="profile-detail"><span>Account created</span><strong>{createdDate}</strong></div>
+        </section>
 
-          <div className="profile-item">
-            <span>Current Level</span>
-            <p>Level {profile?.level ?? 1}</p>
-          </div>
-
-          <div className="profile-item">
-            <span>Account Created</span>
-            <p>{createdDate}</p>
-          </div>
-
-          <div className="profile-item">
-            <span>User ID</span>
-            <p>{user?.uid || "Not available"}</p>
-          </div>
-
-        </div>
-
-        {/* Error Message */}
-        {error && (
-          <p style={{ color: "#f87171", marginTop: "15px" }}>
-            {error}
-          </p>
-        )}
-
-        {/* Logout Button */}
-        <button onClick={handleLogout}>
-          Logout
-        </button>
-
+        {error && <p className="profile-error">{error}</p>}
+        <button className="profile-logout" onClick={handleLogout}>Logout</button>
       </div>
     </div>
   );
