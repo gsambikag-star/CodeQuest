@@ -4,6 +4,11 @@ import {
   getDoc,
   serverTimestamp,
   runTransaction,
+  collection,
+  query,
+  orderBy,
+  limit,
+  getDocs,
 } from "firebase/firestore";
 import { db } from "../firebase";
 
@@ -165,33 +170,88 @@ const updateProfileForActivity = (transaction, userRef, userData, changes) => {
     updatedAt: serverTimestamp(),
   });
 
+  const leaderboardRef = doc(db, "leaderboard", userData.uid);
+  transaction.set(leaderboardRef, {
+    uid: userData.uid,
+    username: nextProfile.username || "Learner",
+    xp: Number(nextProfile.xp || 0),
+    level: Number(nextProfile.level || 1),
+    updatedAt: serverTimestamp(),
+  });
+
   return { newBadges, unlockedBadges };
 };
 
 // Create a new user profile. Existing profiles are not overwritten.
 export const createUserProfile = async (user, username) => {
   const userRef = doc(db, "users", user.uid);
-  const existing = await getDoc(userRef);
+  const leaderboardRef = doc(db, "leaderboard", user.uid);
 
-  if (!existing.exists()) {
-    await setDoc(userRef, {
-      uid: user.uid,
-      username,
-      email: user.email,
-      xp: 0,
-      level: 1,
-      completedLessons: [],
-      completedQuizzes: [],
-      completedCodingProblems: [],
-      completedBossBattles: [],
-      unlockedBadges: [],
-      streak: 0,
-      bestStreak: 0,
-      lastActiveDate: "",
-      streakFreezes: 1,
-      createdAt: serverTimestamp(),
+  await runTransaction(db, async (transaction) => {
+    const existing = await transaction.get(userRef);
+
+    if (!existing.exists()) {
+      transaction.set(userRef, {
+        uid: user.uid,
+        username,
+        email: user.email,
+        xp: 0,
+        level: 1,
+        completedLessons: [],
+        completedQuizzes: [],
+        completedCodingProblems: [],
+        completedBossBattles: [],
+        unlockedBadges: [],
+        streak: 0,
+        bestStreak: 0,
+        lastActiveDate: "",
+        streakFreezes: 1,
+        createdAt: serverTimestamp(),
+      });
+
+      transaction.set(leaderboardRef, {
+        uid: user.uid,
+        username,
+        xp: 0,
+        level: 1,
+        updatedAt: serverTimestamp(),
+      });
+    }
+  });
+};
+
+// Sync an existing account's current score (useful for accounts created before Phase 6).
+export const syncLeaderboardEntry = async (uid) => {
+  const userRef = doc(db, "users", uid);
+  const leaderboardRef = doc(db, "leaderboard", uid);
+
+  await runTransaction(db, async (transaction) => {
+    const snapshot = await transaction.get(userRef);
+    if (!snapshot.exists()) throw new Error("User profile not found.");
+
+    const profile = snapshot.data();
+    transaction.set(leaderboardRef, {
+      uid,
+      username: profile.username || "Learner",
+      xp: Number(profile.xp || 0),
+      level: Number(profile.level || 1),
+      updatedAt: serverTimestamp(),
     });
-  }
+  });
+};
+
+// Return the highest-XP learners. Ties are ordered by username for stable display.
+export const getLeaderboard = async (maxEntries = 100) => {
+  const leaderboardQuery = query(
+    collection(db, "leaderboard"),
+    orderBy("xp", "desc"),
+    limit(maxEntries)
+  );
+  const snapshot = await getDocs(leaderboardQuery);
+  return snapshot.docs.map((entry) => ({
+    id: entry.id,
+    ...entry.data(),
+  }));
 };
 
 export const getUserProfile = async (uid) => {

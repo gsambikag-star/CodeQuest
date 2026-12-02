@@ -12,32 +12,9 @@ import Challenges from "./pages/Challenges";
 import QuizChallenges from "./pages/QuizChallenges";
 import CodingProblems from "./pages/CodingProblems";
 import BossBattles from "./pages/BossBattles";
+import Leaderboard from "./pages/Leaderboard";
+import Analytics from "./pages/Analytics";
 
-
-// Temporary page component
-function PlaceholderPage({ title, description }) {
-  return (
-    <div
-      style={{
-        textAlign: "center",
-        padding: "100px 20px",
-        minHeight: "80vh"
-      }}
-    >
-      <h1 style={{ color: "#a78bfa", fontSize: "36px" }}>
-        {title}
-      </h1>
-
-      <p style={{ color: "#aaa8bc", marginTop: "20px" }}>
-        {description}
-      </p>
-
-      <p style={{ color: "#8b5cf6", marginTop: "15px" }}>
-        🚀 Coming Soon!
-      </p>
-    </div>
-  );
-}
 
 function App() {
   return (
@@ -106,10 +83,16 @@ function App() {
           path="/leaderboard"
           element={
             <ProtectedRoute>
-              <PlaceholderPage
-                title="Leaderboard"
-                description="See how you rank against other learners."
-              />
+              <Leaderboard />
+            </ProtectedRoute>
+          }
+        />
+
+        <Route
+          path="/analytics"
+          element={
+            <ProtectedRoute>
+              <Analytics />
             </ProtectedRoute>
           }
         />

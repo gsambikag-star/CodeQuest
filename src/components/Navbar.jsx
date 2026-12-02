@@ -44,6 +44,7 @@ function Navbar() {
           <Link to="/learning" onClick={closeMenu}>Learning Paths</Link>
           <Link to="/challenges" onClick={closeMenu}>Challenges</Link>
           <Link to="/leaderboard" onClick={closeMenu}>Leaderboard</Link>
+          <Link to="/analytics" onClick={closeMenu}>Analytics</Link>
         </div>
 
         <div className="nav-buttons">
