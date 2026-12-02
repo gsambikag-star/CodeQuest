@@ -2,9 +2,6 @@
 import { useState } from "react";
 import "./CodingProblems.css";
 import Editor from "@monaco-editor/react";
-import { loadPyodide } from "pyodide";
-import { useAuth } from "../context/AuthContext";
-import { awardCodingProblemXP } from "../services/userService";
 
 const problems = [
   {
@@ -97,7 +94,6 @@ function compareResults(actual, expected) {
 }
 
 function CodingProblems() {
-  const { user } = useAuth();
   const [selectedProblem, setSelectedProblem] = useState(problems[0]);
   const [language, setLanguage] = useState("python");
 
@@ -115,22 +111,35 @@ function CodingProblems() {
   const [rewardMessage, setRewardMessage] = useState("");
 
   // Initialize Python runtime
-  const initializePython = async () => {
-    if (pyodide) {
-      return pyodide;
-    }
 
-    setOutput("Loading Python runtime...");
+const initializePython = async () => {
+  if (pyodide) return pyodide;
 
-    try {
-      const runtime = await loadPyodide();
-      setPyodide(runtime);
-      return runtime;
-    } catch (error) {
-      setOutput("Could not load Python: " + error.message);
-      return null;
-    }
-  };
+  setOutput("Loading Python runtime...");
+
+  try {
+    const pyodideModuleUrl = `${
+      import.meta.env.BASE_URL
+    }pyodide/pyodide.mjs`;
+
+    const { loadPyodide } = await import(
+      /* @vite-ignore */ pyodideModuleUrl
+    );
+
+    const runtime = await loadPyodide({
+      indexURL: `${import.meta.env.BASE_URL}pyodide/`,
+    });
+
+    setPyodide(runtime);
+    return runtime;
+  } catch (error) {
+    console.error("Pyodide initialization error:", error);
+    setOutput("Could not load Python: " + error.message);
+    return null;
+  }
+};
+
+
 
   // Clear previous results
   const clearResults = () => {
@@ -328,25 +337,9 @@ sys.stdout = io.StringIO()
       if (passedCount === totalCount && totalCount > 0) {
         setOutput(`All tests passed! ${passedCount}/${totalCount}`);
 
-        if (user?.uid) {
-          try {
-            const reward = await awardCodingProblemXP(
-              user.uid,
-              selectedProblem.id
-            );
-
-            setRewardMessage(
-              reward.awarded
-                ? `🎉 Accepted! You earned ${reward.earnedXP} XP. Total XP: ${reward.totalXP}.`
-                : "✓ Correct solution! You have already received XP for this problem."
-            );
-          } catch (rewardError) {
-            console.error("Unable to save coding XP:", rewardError);
-            setRewardMessage(
-              "Your solution passed, but the XP reward could not be saved. Please check your connection and try again."
-            );
-          }
-        }
+        setRewardMessage(
+          "Your solution passed all browser-side test cases! Coding XP is temporarily paused until secure server-side code judging is added."
+        );
       } else {
         setOutput(
           `${passedCount}/${totalCount} test cases passed. Keep trying!`

@@ -1,9 +1,6 @@
 import {
   doc,
-  setDoc,
   getDoc,
-  serverTimestamp,
-  runTransaction,
   collection,
   query,
   orderBy,
@@ -11,6 +8,30 @@ import {
   getDocs,
 } from "firebase/firestore";
 import { db } from "../firebase";
+import { auth } from "./auth";
+
+const API_BASE_URL = import.meta.env.VITE_API_URL || "http://localhost:5000";
+
+async function authenticatedRequest(path, body) {
+  const currentUser = auth.currentUser;
+  if (!currentUser) throw new Error("Please sign in again.");
+
+  const token = await currentUser.getIdToken();
+  const response = await fetch(`${API_BASE_URL}${path}`, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      Authorization: `Bearer ${token}`,
+    },
+    body: JSON.stringify(body),
+  });
+
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok) {
+    throw new Error(data.error || "The request could not be completed.");
+  }
+  return data;
+}
 
 export const XP_REWARDS = {
   lesson: 10,
@@ -100,147 +121,71 @@ export const ACHIEVEMENTS = [
   },
 ];
 
-const getLocalDateKey = () => {
-  const now = new Date();
-  const year = now.getFullYear();
-  const month = String(now.getMonth() + 1).padStart(2, "0");
-  const day = String(now.getDate()).padStart(2, "0");
-  return `${year}-${month}-${day}`;
-};
-
-const daysBetween = (firstDate, secondDate) => {
-  const first = new Date(`${firstDate}T00:00:00`);
-  const second = new Date(`${secondDate}T00:00:00`);
-  return Math.round((second - first) / 86400000);
-};
-
-const calculateLevel = (xp) => Math.floor(xp / 100) + 1;
-
-const applyActivity = (profile, today) => {
-  let streak = Number(profile.streak || 0);
-  let streakFreezes = Number(profile.streakFreezes ?? 1);
-  const lastActiveDate = profile.lastActiveDate || "";
-
-  if (!lastActiveDate) {
-    streak = 1;
-  } else {
-    const gap = daysBetween(lastActiveDate, today);
-
-    if (gap === 0) {
-      // Multiple activities on the same day do not increase the streak.
-    } else if (gap === 1) {
-      streak += 1;
-    } else if (gap === 2 && streakFreezes > 0) {
-      // Automatically use one available freeze to protect one missed day.
-      streakFreezes -= 1;
-      streak += 1;
-    } else if (gap > 1) {
-      streak = 1;
-    }
-  }
-
-  return {
-    streak,
-    bestStreak: Math.max(Number(profile.bestStreak || 0), streak),
-    streakFreezes,
-    lastActiveDate: today,
-    lastActivityAt: serverTimestamp(),
-  };
-};
-
-const getUnlockedBadges = (profile) => {
-  const existing = profile.unlockedBadges || [];
-  return ACHIEVEMENTS
-    .filter((badge) => badge.check(profile))
-    .map((badge) => badge.id)
-    .filter((id) => !existing.includes(id));
-};
-
-const updateProfileForActivity = (transaction, userRef, userData, changes) => {
-  const nextProfile = { ...userData, ...changes };
-  const newBadges = getUnlockedBadges(nextProfile);
-  const unlockedBadges = [
-    ...(userData.unlockedBadges || []),
-    ...newBadges,
-  ];
-
-  transaction.update(userRef, {
-    ...changes,
-    unlockedBadges,
-    updatedAt: serverTimestamp(),
-  });
-
-  const leaderboardRef = doc(db, "leaderboard", userData.uid);
-  transaction.set(leaderboardRef, {
-    uid: userData.uid,
-    username: nextProfile.username || "Learner",
-    xp: Number(nextProfile.xp || 0),
-    level: Number(nextProfile.level || 1),
-    updatedAt: serverTimestamp(),
-  });
-
-  return { newBadges, unlockedBadges };
-};
-
-// Create a new user profile. Existing profiles are not overwritten.
+// Profile creation and all XP-changing operations now go through the trusted backend.
 export const createUserProfile = async (user, username) => {
-  const userRef = doc(db, "users", user.uid);
-  const leaderboardRef = doc(db, "leaderboard", user.uid);
+  const token = await user.getIdToken();
+  const response = await fetch(`${API_BASE_URL}/api/profile/create`, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      Authorization: `Bearer ${token}`,
+    },
+    body: JSON.stringify({ username }),
+  });
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok) throw new Error(data.error || "Could not create your profile.");
+  return data;
+};
 
-  await runTransaction(db, async (transaction) => {
-    const existing = await transaction.get(userRef);
+export const getUserProfile = async (uid) => {
+  const snapshot = await getDoc(doc(db, "users", uid));
+  return snapshot.exists() ? snapshot.data() : null;
+};
 
-    if (!existing.exists()) {
-      transaction.set(userRef, {
-        uid: user.uid,
-        username,
-        email: user.email,
-        xp: 0,
-        level: 1,
-        completedLessons: [],
-        completedQuizzes: [],
-        completedCodingProblems: [],
-        completedBossBattles: [],
-        unlockedBadges: [],
-        streak: 0,
-        bestStreak: 0,
-        lastActiveDate: "",
-        streakFreezes: 1,
-        createdAt: serverTimestamp(),
-      });
+export const getCompletedLessons = async (uid) => {
+  const profile = await getUserProfile(uid);
+  return profile?.completedLessons || [];
+};
 
-      transaction.set(leaderboardRef, {
-        uid: user.uid,
-        username,
-        xp: 0,
-        level: 1,
-        updatedAt: serverTimestamp(),
-      });
-    }
+export const completeLesson = async (_uid, lessonId) => {
+  return authenticatedRequest("/api/rewards/lesson", { lessonId });
+};
+
+export const checkQuizAnswer = async (language, difficulty, questionIndex, answer) => {
+  return authenticatedRequest("/api/quizzes/check-answer", {
+    language,
+    difficulty,
+    questionIndex,
+    answer,
   });
 };
 
-// Sync an existing account's current score (useful for accounts created before Phase 6).
-export const syncLeaderboardEntry = async (uid) => {
-  const userRef = doc(db, "users", uid);
-  const leaderboardRef = doc(db, "leaderboard", uid);
-
-  await runTransaction(db, async (transaction) => {
-    const snapshot = await transaction.get(userRef);
-    if (!snapshot.exists()) throw new Error("User profile not found.");
-
-    const profile = snapshot.data();
-    transaction.set(leaderboardRef, {
-      uid,
-      username: profile.username || "Learner",
-      xp: Number(profile.xp || 0),
-      level: Number(profile.level || 1),
-      updatedAt: serverTimestamp(),
-    });
+export const awardQuizXP = async (_uid, language, difficulty, answers) => {
+  return authenticatedRequest("/api/rewards/quiz", {
+    language,
+    difficulty,
+    answers,
   });
 };
 
-// Return the highest-XP learners. Ties are ordered by username for stable display.
+export const checkBossAnswer = async (questionIndex, answer) => {
+  return authenticatedRequest("/api/boss/check-answer", {
+    questionIndex,
+    answer,
+  });
+};
+
+export const awardBossBattleXP = async (_uid, _bossId, answers) => {
+  return authenticatedRequest("/api/rewards/boss", { answers });
+};
+
+// Coding XP is intentionally not awarded from browser-side test results.
+// A server-side isolated code judge is required before this reward can be enabled.
+export const awardCodingProblemXP = async () => {
+  throw new Error("Coding XP is paused until secure server-side code judging is implemented.");
+};
+
+
 export const getLeaderboard = async (maxEntries = 100) => {
   const leaderboardQuery = query(
     collection(db, "leaderboard"),
@@ -252,204 +197,4 @@ export const getLeaderboard = async (maxEntries = 100) => {
     id: entry.id,
     ...entry.data(),
   }));
-};
-
-export const getUserProfile = async (uid) => {
-  const userRef = doc(db, "users", uid);
-  const document = await getDoc(userRef);
-  return document.exists() ? document.data() : null;
-};
-
-export const getCompletedLessons = async (uid) => {
-  const profile = await getUserProfile(uid);
-  return profile?.completedLessons || [];
-};
-
-// Awards lesson XP only once for each lesson ID.
-export const completeLesson = async (uid, lessonId) => {
-  const userRef = doc(db, "users", uid);
-
-  return runTransaction(db, async (transaction) => {
-    const snapshot = await transaction.get(userRef);
-    if (!snapshot.exists()) throw new Error("User profile not found.");
-
-    const data = snapshot.data();
-    const completedLessons = data.completedLessons || [];
-
-    if (completedLessons.includes(lessonId)) {
-      return {
-        awarded: false,
-        earnedXP: 0,
-        totalXP: data.xp || 0,
-        level: data.level || 1,
-        message: "Lesson already completed.",
-        newBadges: [],
-      };
-    }
-
-    const earnedXP = XP_REWARDS.lesson;
-    const xp = (data.xp || 0) + earnedXP;
-    const changes = {
-      completedLessons: [...completedLessons, lessonId],
-      xp,
-      level: calculateLevel(xp),
-      ...applyActivity(data, getLocalDateKey()),
-    };
-    const { newBadges } = updateProfileForActivity(
-      transaction,
-      userRef,
-      data,
-      changes
-    );
-
-    return {
-      awarded: true,
-      earnedXP,
-      totalXP: xp,
-      level: calculateLevel(xp),
-      newBadges,
-    };
-  });
-};
-
-// Quiz reward: 10 XP per correct answer + 20 XP completion bonus.
-// Each language/difficulty quiz can award XP only once.
-export const awardQuizXP = async (uid, quizId, correctAnswers) => {
-  const userRef = doc(db, "users", uid);
-
-  return runTransaction(db, async (transaction) => {
-    const snapshot = await transaction.get(userRef);
-    if (!snapshot.exists()) throw new Error("User profile not found.");
-
-    const data = snapshot.data();
-    const completedQuizzes = data.completedQuizzes || [];
-
-    if (completedQuizzes.includes(quizId)) {
-      return {
-        awarded: false,
-        earnedXP: 0,
-        totalXP: data.xp || 0,
-        level: data.level || 1,
-        newBadges: [],
-      };
-    }
-
-    const earnedXP =
-      Math.max(0, Number(correctAnswers) || 0) *
-        XP_REWARDS.quizCorrectAnswer +
-      XP_REWARDS.quizCompletion;
-    const xp = (data.xp || 0) + earnedXP;
-    const changes = {
-      completedQuizzes: [...completedQuizzes, quizId],
-      xp,
-      level: calculateLevel(xp),
-      ...applyActivity(data, getLocalDateKey()),
-    };
-    const { newBadges } = updateProfileForActivity(
-      transaction,
-      userRef,
-      data,
-      changes
-    );
-
-    return {
-      awarded: true,
-      earnedXP,
-      totalXP: xp,
-      level: calculateLevel(xp),
-      newBadges,
-    };
-  });
-};
-
-// Coding problem reward is granted only once per problem, regardless of language.
-export const awardCodingProblemXP = async (uid, problemId) => {
-  const userRef = doc(db, "users", uid);
-
-  return runTransaction(db, async (transaction) => {
-    const snapshot = await transaction.get(userRef);
-    if (!snapshot.exists()) throw new Error("User profile not found.");
-
-    const data = snapshot.data();
-    const completed = data.completedCodingProblems || [];
-
-    if (completed.includes(String(problemId))) {
-      return {
-        awarded: false,
-        earnedXP: 0,
-        totalXP: data.xp || 0,
-        level: data.level || 1,
-        newBadges: [],
-      };
-    }
-
-    const earnedXP = XP_REWARDS.codingProblem;
-    const xp = (data.xp || 0) + earnedXP;
-    const changes = {
-      completedCodingProblems: [...completed, String(problemId)],
-      xp,
-      level: calculateLevel(xp),
-      ...applyActivity(data, getLocalDateKey()),
-    };
-    const { newBadges } = updateProfileForActivity(
-      transaction,
-      userRef,
-      data,
-      changes
-    );
-
-    return {
-      awarded: true,
-      earnedXP,
-      totalXP: xp,
-      level: calculateLevel(xp),
-      newBadges,
-    };
-  });
-};
-
-// Boss battle reward is granted only once per boss ID.
-export const awardBossBattleXP = async (uid, bossId) => {
-  const userRef = doc(db, "users", uid);
-
-  return runTransaction(db, async (transaction) => {
-    const snapshot = await transaction.get(userRef);
-    if (!snapshot.exists()) throw new Error("User profile not found.");
-
-    const data = snapshot.data();
-    const completed = data.completedBossBattles || [];
-
-    if (completed.includes(bossId)) {
-      return {
-        awarded: false,
-        earnedXP: 0,
-        totalXP: data.xp || 0,
-        level: data.level || 1,
-        newBadges: [],
-      };
-    }
-
-    const earnedXP = XP_REWARDS.bossBattle;
-    const xp = (data.xp || 0) + earnedXP;
-    const changes = {
-      completedBossBattles: [...completed, bossId],
-      xp,
-      level: calculateLevel(xp),
-      ...applyActivity(data, getLocalDateKey()),
-    };
-    const { newBadges } = updateProfileForActivity(
-      transaction,
-      userRef,
-      data,
-      changes
-    );
-
-    return {
-      awarded: true,
-      earnedXP,
-      totalXP: xp,
-      level: calculateLevel(xp),
-      newBadges,
-    };
-  });
 };

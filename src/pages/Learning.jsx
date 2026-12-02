@@ -9,49 +9,48 @@ import lessonData from "../data/lessonData";
 import "./Learning.css";
 
 function Learning() {
-  // Authentication
   const { user } = useAuth();
 
-  // State variables
   const [selectedLanguage, setSelectedLanguage] = useState("");
   const [selectedLevel, setSelectedLevel] = useState("Beginner");
   const [selectedTopic, setSelectedTopic] = useState("");
 
   const [completedLessons, setCompletedLessons] = useState([]);
   const [progressLoading, setProgressLoading] = useState(true);
-
   const [savingLesson, setSavingLesson] = useState(false);
   const [lessonRewardMessage, setLessonRewardMessage] = useState("");
 
-  // Programming languages
   const languages = [
     {
       name: "Python",
+      dataKey: "Python",
       icon: "🐍",
       description: "Learn Python from basics to advanced concepts.",
       level: "Beginner Friendly",
     },
     {
       name: "Java",
+      dataKey: "Java",
       icon: "☕",
       description: "Master object-oriented programming with Java.",
       level: "Beginner Friendly",
     },
     {
       name: "C Programming",
+      dataKey: "C",
       icon: "💻",
       description: "Understand programming fundamentals using C.",
       level: "Beginner Friendly",
     },
     {
       name: "JavaScript",
+      dataKey: "JavaScript",
       icon: "🌐",
       description: "Build interactive websites and web applications.",
       level: "Beginner Friendly",
     },
   ];
 
-  // Difficulty-wise topics
   const topics = {
     Python: {
       Beginner: [
@@ -118,10 +117,10 @@ function Learning() {
       ],
       Advanced: [
         "Dynamic Memory Allocation",
-        "Function Pointers",
-        "Advanced Pointers",
+        "Recursion",
         "Preprocessor Directives",
         "Data Structures in C",
+        "Advanced C Concepts",
       ],
     },
 
@@ -150,7 +149,10 @@ function Learning() {
     },
   };
 
-  // Load completed lessons from Firebase
+  // Convert the display name into the matching lessonData key.
+  const selectedLanguageDataKey =
+    languages.find((language) => language.name === selectedLanguage)?.dataKey;
+
   useEffect(() => {
     const loadProgress = async () => {
       if (!user?.uid) {
@@ -171,33 +173,33 @@ function Learning() {
     loadProgress();
   }, [user?.uid]);
 
-  // Get selected lesson content
+  const selectedTopics =
+    selectedLanguage && topics[selectedLanguage]
+      ? topics[selectedLanguage][selectedLevel] || []
+      : [];
+
+  // Use the data key (C, not C Programming) to retrieve lesson content.
   const currentLesson =
-    selectedLanguage && selectedTopic
-      ? lessonData[selectedLanguage]?.[selectedTopic]
+    selectedLanguageDataKey && selectedTopic
+      ? lessonData[selectedLanguageDataKey]?.[selectedTopic]
       : null;
 
-  // Generate unique lesson ID
+  // Keep the existing display-name format in lesson IDs.
   const lessonId =
     selectedLanguage && selectedLevel && selectedTopic
       ? `${selectedLanguage}-${selectedLevel}-${selectedTopic}`
       : "";
 
-  // Check whether lesson is completed
   const isCompleted = completedLessons.includes(lessonId);
 
-  const selectedTopics = selectedLanguage
-  ? topics[selectedLanguage][selectedLevel]
-  : [];
+  const completedCount = selectedTopics.filter((topic) => {
+    const id = `${selectedLanguage}-${selectedLevel}-${topic}`;
+    return completedLessons.includes(id);
+  }).length;
 
-const completedCount = selectedTopics.filter((topic) => {
-  const id = `${selectedLanguage}-${selectedLevel}-${topic}`;
-  return completedLessons.includes(id);
-}).length;
-
-const progressPercentage = selectedTopics.length
-  ? Math.round((completedCount / selectedTopics.length) * 100)
-  : 0;
+  const progressPercentage = selectedTopics.length
+    ? Math.round((completedCount / selectedTopics.length) * 100)
+    : 0;
 
   const handleCompleteLesson = async () => {
     if (!user?.uid || !lessonId || !currentLesson || isCompleted) return;
@@ -219,7 +221,7 @@ const progressPercentage = selectedTopics.length
       );
     } catch (error) {
       console.error("Unable to complete lesson:", error);
-      alert("Unable to save your progress. Please try again.");
+      alert(error.message || "Unable to save your progress. Please try again.");
     } finally {
       setSavingLesson(false);
     }
@@ -229,23 +231,19 @@ const progressPercentage = selectedTopics.length
     <div className="learning-page">
       <h1>Choose Your Learning Path 🚀</h1>
 
-      <p>
-        Pick a programming language and start your coding journey!
-      </p>
+      <p>Pick a programming language and start your coding journey!</p>
 
-      {/* Difficulty Selection */}
       <div className="level-selector">
         <h3>Choose Your Difficulty</h3>
 
         {["Beginner", "Intermediate", "Advanced"].map((level) => (
           <button
             key={level}
-            className={
-              selectedLevel === level ? "active-level" : ""
-            }
+            className={selectedLevel === level ? "active-level" : ""}
             onClick={() => {
               setSelectedLevel(level);
               setSelectedTopic("");
+              setLessonRewardMessage("");
             }}
           >
             {level}
@@ -253,7 +251,6 @@ const progressPercentage = selectedTopics.length
         ))}
       </div>
 
-      {/* Programming Language Cards */}
       <div className="language-grid">
         {languages.map((language) => (
           <div
@@ -263,17 +260,15 @@ const progressPercentage = selectedTopics.length
             key={language.name}
           >
             <div className="language-icon">{language.icon}</div>
-
             <h2>{language.name}</h2>
-
             <p>{language.description}</p>
-
             <span>{language.level}</span>
 
             <button
               onClick={() => {
                 setSelectedLanguage(language.name);
                 setSelectedTopic("");
+                setLessonRewardMessage("");
               }}
             >
               Select Path
@@ -282,26 +277,26 @@ const progressPercentage = selectedTopics.length
         ))}
       </div>
 
-      {/* Topic List */}
       {selectedLanguage && (
         <div className="topics-section">
-            <div className="learning-progress">
-  <div className="progress-heading">
-    <span>Learning Progress</span>
-    <strong>{progressPercentage}%</strong>
-  </div>
+          <div className="learning-progress">
+            <div className="progress-heading">
+              <span>Learning Progress</span>
+              <strong>{progressPercentage}%</strong>
+            </div>
 
-  <div className="progress-track">
-    <div
-      className="progress-fill"
-      style={{ width: `${progressPercentage}%` }}
-    />
-  </div>
+            <div className="progress-track">
+              <div
+                className="progress-fill"
+                style={{ width: `${progressPercentage}%` }}
+              />
+            </div>
 
-  <p>
-    {completedCount} of {selectedTopics.length} lessons completed
-  </p>
-</div>
+            <p>
+              {completedCount} of {selectedTopics.length} lessons completed
+            </p>
+          </div>
+
           <h2>{selectedLanguage} Learning Path 📚</h2>
 
           <p>
@@ -309,37 +304,34 @@ const progressPercentage = selectedTopics.length
           </p>
 
           <div className="topics-grid">
-            {topics[selectedLanguage][selectedLevel].map(
-              (topic, index) => {
-                const id = `${selectedLanguage}-${selectedLevel}-${topic}`;
-                const completed = completedLessons.includes(id);
+            {selectedTopics.map((topic, index) => {
+              const id = `${selectedLanguage}-${selectedLevel}-${topic}`;
+              const completed = completedLessons.includes(id);
 
-                return (
-                  <div className="topic-card" key={topic}>
-                    <span>Lesson {index + 1}</span>
+              return (
+                <div className="topic-card" key={topic}>
+                  <span>Lesson {index + 1}</span>
+                  <h3>{topic}</h3>
 
-                    <h3>{topic}</h3>
+                  {completed && (
+                    <p className="completed-label">✓ Completed</p>
+                  )}
 
-                    {completed && (
-                      <p className="completed-label">
-                        ✓ Completed
-                      </p>
-                    )}
-
-                    <button
-                      onClick={() => setSelectedTopic(topic)}
-                    >
-                      {completed ? "Review Lesson" : "Explore Lesson"}
-                    </button>
-                  </div>
-                );
-              }
-            )}
+                  <button
+                    onClick={() => {
+                      setSelectedTopic(topic);
+                      setLessonRewardMessage("");
+                    }}
+                  >
+                    {completed ? "Review Lesson" : "Explore Lesson"}
+                  </button>
+                </div>
+              );
+            })}
           </div>
         </div>
       )}
 
-      {/* Lesson Content */}
       {selectedTopic && (
         <div className="lesson-section">
           {currentLesson ? (
@@ -347,11 +339,9 @@ const progressPercentage = selectedTopics.length
               <h2>📖 {selectedTopic}</h2>
 
               <h3>Introduction</h3>
-
               <p>{currentLesson.description}</p>
 
               <h3>What you will learn</h3>
-
               <ul>
                 {currentLesson.concepts.map((concept, index) => (
                   <li key={index}>{concept}</li>
@@ -359,53 +349,52 @@ const progressPercentage = selectedTopics.length
               </ul>
 
               <h3>Code Example</h3>
-
               <pre className="lesson-code">
                 <code>{currentLesson.example}</code>
               </pre>
 
               <h3>Expected Output</h3>
-
-              <pre className="lesson-output">
-                {currentLesson.output}
-              </pre>
+              <pre className="lesson-output">{currentLesson.output}</pre>
             </>
           ) : (
             <>
               <h2>📚 {selectedTopic}</h2>
-
               <p>
-                This lesson is coming soon! We are preparing its
-                explanation and examples.
+                This lesson is coming soon! We are preparing its explanation
+                and examples.
               </p>
             </>
           )}
 
-          
-{progressLoading ? (
-  <p>Loading your learning progress...</p>
-) : (
-  <>
-    <p>
-      {isCompleted
-        ? "✓ You have completed this lesson!"
-        : "This lesson is not completed yet."}
-    </p>
+          {progressLoading ? (
+            <p>Loading your learning progress...</p>
+          ) : (
+            <>
+              <p>
+                {isCompleted
+                  ? "✓ You have completed this lesson!"
+                  : "This lesson is not completed yet."}
+              </p>
 
-    {!isCompleted && currentLesson && (
-      <button
-        onClick={handleCompleteLesson}
-        disabled={savingLesson}
-      >
-        {savingLesson ? "Saving..." : "Mark as Completed ✓"}
-      </button>
-    )}
-  </>
-)}
-
+              {!isCompleted && currentLesson && (
+                <button
+                  onClick={handleCompleteLesson}
+                  disabled={savingLesson}
+                >
+                  {savingLesson ? "Saving..." : "Mark as Completed ✓"}
+                </button>
+              )}
+            </>
+          )}
 
           {lessonRewardMessage && (
-            <p style={{ color: "#c4b5fd", marginTop: "15px", fontWeight: 600 }}>
+            <p
+              style={{
+                color: "#c4b5fd",
+                marginTop: "15px",
+                fontWeight: 600,
+              }}
+            >
               {lessonRewardMessage}
             </p>
           )}

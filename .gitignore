@@ -30,3 +30,4 @@ dist-ssr
 
 # Backend dependencies
 backend/node_modules/
+backend/serviceAccountKey.json

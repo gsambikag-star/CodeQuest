@@ -2,7 +2,7 @@
 import { useState } from "react";
 import "./QuizChallenges.css";
 import { useAuth } from "../context/AuthContext";
-import { awardQuizXP } from "../services/userService";
+import { awardQuizXP, checkQuizAnswer } from "../services/userService";
 
 const quizQuestions = {
   Python: {
@@ -10,19 +10,16 @@ const quizQuestions = {
       {
         question: "Which keyword is used to define a function in Python?",
         options: ["function", "def", "fun", "define"],
-        answer: "def",
         explanation: "The def keyword is used to define functions in Python.",
       },
       {
         question: "Which data type stores True or False?",
         options: ["int", "str", "bool", "float"],
-        answer: "bool",
         explanation: "The bool data type stores Boolean values: True and False.",
       },
       {
         question: "Which symbol is used for comments in Python?",
         options: ["//", "#", "/*", "--"],
-        answer: "#",
         explanation: "Python uses the # symbol for single-line comments.",
       },
     ],
@@ -35,19 +32,16 @@ const quizQuestions = {
           "Data type",
           "Index of an element",
         ],
-        answer: "Number of elements",
         explanation: "len() returns the number of items in an object.",
       },
       {
         question: "Which keyword is used to handle exceptions?",
         options: ["catch", "error", "try", "check"],
-        answer: "try",
         explanation: "The try block is used with except to handle exceptions.",
       },
       {
         question: "What is the output of [1, 2, 3][1]?",
         options: ["1", "2", "3", "Error"],
-        answer: "2",
         explanation: "Python lists use zero-based indexing, so index 1 refers to 2.",
       },
     ],
@@ -55,7 +49,6 @@ const quizQuestions = {
       {
         question: "Which feature allows a function to remember its enclosing scope?",
         options: ["Inheritance", "Closure", "Overloading", "Iteration"],
-        answer: "Closure",
         explanation: "A closure remembers variables from its enclosing scope.",
       },
       {
@@ -66,13 +59,11 @@ const quizQuestions = {
           "Creates a class",
           "Stops execution",
         ],
-        answer: "Modifies or extends function behavior",
         explanation: "Decorators wrap functions to extend or modify their behavior.",
       },
       {
         question: "Which collection is immutable?",
         options: ["List", "Dictionary", "Set", "Tuple"],
-        answer: "Tuple",
         explanation: "A tuple cannot be modified after it is created.",
       },
     ],
@@ -83,19 +74,16 @@ const quizQuestions = {
       {
         question: "Which keyword is used to create a class in Java?",
         options: ["define", "class", "struct", "object"],
-        answer: "class",
         explanation: "The class keyword is used to declare a class in Java.",
       },
       {
         question: "Which method is the entry point of a Java program?",
         options: ["start()", "run()", "main()", "execute()"],
-        answer: "main()",
         explanation: "The main() method is the standard entry point of a Java application.",
       },
       {
         question: "Which data type stores whole numbers?",
         options: ["String", "boolean", "int", "char"],
-        answer: "int",
         explanation: "The int data type stores integer values.",
       },
     ],
@@ -103,19 +91,16 @@ const quizQuestions = {
       {
         question: "Which concept allows a class to inherit another class?",
         options: ["Encapsulation", "Inheritance", "Abstraction", "Polymorphism"],
-        answer: "Inheritance",
         explanation: "Inheritance allows a class to acquire properties and methods of another class.",
       },
       {
         question: "Which keyword prevents a variable from being reassigned?",
         options: ["static", "final", "private", "void"],
-        answer: "final",
         explanation: "A final variable can be assigned only once.",
       },
       {
         question: "Which collection does not allow duplicate elements?",
         options: ["ArrayList", "LinkedList", "HashSet", "Vector"],
-        answer: "HashSet",
         explanation: "HashSet stores unique elements and does not allow duplicates.",
       },
     ],
@@ -123,7 +108,6 @@ const quizQuestions = {
       {
         question: "Which interface is commonly used to define a task for a thread?",
         options: ["Serializable", "Runnable", "Comparable", "Cloneable"],
-        answer: "Runnable",
         explanation: "Runnable defines a task that can be executed by a thread.",
       },
       {
@@ -134,13 +118,11 @@ const quizQuestions = {
           "Hiding a method",
           "Deleting a method",
         ],
-        answer: "Same method name with different parameters",
         explanation: "Method overloading uses the same method name with different parameter lists.",
       },
       {
         question: "Which keyword is used to explicitly invoke a superclass constructor?",
         options: ["this", "parent", "super", "base"],
-        answer: "super",
         explanation: "The super keyword can invoke the superclass constructor.",
       },
     ],
@@ -151,19 +133,16 @@ const quizQuestions = {
       {
         question: "Which keyword declares a block-scoped variable?",
         options: ["var", "let", "define", "dim"],
-        answer: "let",
         explanation: "let declares a block-scoped variable in JavaScript.",
       },
       {
         question: "Which symbol is used for strict equality?",
         options: ["=", "==", "===", "!="],
-        answer: "===",
         explanation: "=== compares both value and type without type conversion.",
       },
       {
         question: "Which method displays a message in the browser console?",
         options: ["print()", "console.log()", "display()", "show()"],
-        answer: "console.log()",
         explanation: "console.log() prints information to the browser console.",
       },
     ],
@@ -171,7 +150,6 @@ const quizQuestions = {
       {
         question: "Which array method creates a new array by transforming elements?",
         options: ["forEach()", "map()", "push()", "pop()"],
-        answer: "map()",
         explanation: "map() returns a new array containing transformed elements.",
       },
       {
@@ -182,13 +160,11 @@ const quizQuestions = {
           "Deletes JSON data",
           "Creates an array",
         ],
-        answer: "Converts JSON text into a JavaScript value",
         explanation: "JSON.parse() parses JSON text into a JavaScript value.",
       },
       {
         question: "Which keyword is used to handle asynchronous operations?",
         options: ["async", "static", "private", "class"],
-        answer: "async",
         explanation: "async declares an asynchronous function, commonly used with await.",
       },
     ],
@@ -201,7 +177,6 @@ const quizQuestions = {
           "A conditional statement",
           "An object constructor",
         ],
-        answer: "A function with access to its outer scope",
         explanation: "A closure retains access to variables from its lexical outer scope.",
       },
       {
@@ -212,13 +187,11 @@ const quizQuestions = {
           "Cancels all promises",
           "Creates a single promise from a string",
         ],
-        answer: "Waits for all promises to fulfill or one to reject",
         explanation: "Promise.all() fulfills when all input promises fulfill and rejects if one rejects.",
       },
       {
         question: "Which operator safely accesses a nested property?",
         options: ["??", "?.", "&&=", "==="],
-        answer: "?.",
         explanation: "The optional chaining operator ?. safely accesses nested properties.",
       },
     ],
@@ -229,19 +202,16 @@ const quizQuestions = {
       {
         question: "Which function is the entry point of a C program?",
         options: ["start()", "main()", "begin()", "run()"],
-        answer: "main()",
         explanation: "Execution of a standard C program begins in main().",
       },
       {
         question: "Which header file is needed for printf()?",
         options: ["stdlib.h", "string.h", "stdio.h", "math.h"],
-        answer: "stdio.h",
         explanation: "stdio.h declares standard input/output functions such as printf().",
       },
       {
         question: "Which symbol ends a statement in C?",
         options: [".", ":", ";", ","],
-        answer: ";",
         explanation: "A semicolon marks the end of most C statements.",
       },
     ],
@@ -249,19 +219,16 @@ const quizQuestions = {
       {
         question: "Which operator is used to access the value at a pointer?",
         options: ["&", "*", "%", "#"],
-        answer: "*",
         explanation: "The * operator dereferences a pointer to access the value it points to.",
       },
       {
         question: "Which loop executes at least once?",
         options: ["for", "while", "do-while", "nested for"],
-        answer: "do-while",
         explanation: "A do-while loop checks its condition after executing the loop body.",
       },
       {
         question: "Which function dynamically allocates memory?",
         options: ["printf()", "malloc()", "scanf()", "strlen()"],
-        answer: "malloc()",
         explanation: "malloc() allocates a block of memory dynamically.",
       },
     ],
@@ -274,13 +241,11 @@ const quizQuestions = {
           "A null pointer",
           "A pointer to a function",
         ],
-        answer: "A pointer to freed or invalid memory",
         explanation: "A dangling pointer refers to memory that is no longer valid.",
       },
       {
         question: "Which storage class preserves a local variable's value between function calls?",
         options: ["auto", "register", "static", "extern"],
-        answer: "static",
         explanation: "A static local variable retains its value between function calls.",
       },
       {
@@ -291,7 +256,6 @@ const quizQuestions = {
           "A function returning a pointer only",
           "A pointer to an array",
         ],
-        answer: "A pointer storing a function's address",
         explanation: "A function pointer stores the address of a function and can be used to call it.",
       },
     ],
@@ -307,70 +271,90 @@ const [rewardLoading, setRewardLoading] = useState(false);
   const [questionIndex, setQuestionIndex] = useState(0);
   const [selectedAnswer, setSelectedAnswer] = useState("");
   const [score, setScore] = useState(0);
+  const [answers, setAnswers] = useState([]);
+  const [answerCorrect, setAnswerCorrect] = useState(false);
+  const [answerChecking, setAnswerChecking] = useState(false);
+  const [answerError, setAnswerError] = useState("");
   const [showFeedback, setShowFeedback] = useState(false);
   const [quizFinished, setQuizFinished] = useState(false);
 
   const questions = quizQuestions[language][difficulty];
   const currentQuestion = questions[questionIndex];
 
-  const handleAnswer = (option) => {
-    if (showFeedback) return;
+  const handleAnswer = async (option) => {
+    if (showFeedback || answerChecking) return;
 
-    setSelectedAnswer(option);
-    setShowFeedback(true);
+    setAnswerChecking(true);
+    setAnswerError("");
 
-    if (option === currentQuestion.answer) {
-      setScore((previousScore) => previousScore + 1);
+    try {
+      const result = await checkQuizAnswer(language, difficulty, questionIndex, option);
+      setSelectedAnswer(option);
+      setAnswerCorrect(result.correct);
+      setAnswers((previous) => [
+        ...previous.slice(0, questionIndex),
+        option,
+      ]);
+      setShowFeedback(true);
+
+      if (result.correct) {
+        setScore((previousScore) => previousScore + 1);
+      }
+    } catch (error) {
+      console.error("Quiz answer check failed:", error);
+      setAnswerError(error.message || "Could not check this answer. Please try again.");
+    } finally {
+      setAnswerChecking(false);
     }
   };
 
-const nextQuestion = () => {
-  if (questionIndex < questions.length - 1) {
-    setQuestionIndex((previousIndex) => previousIndex + 1);
-    setSelectedAnswer("");
-    setShowFeedback(false);
-  } else {
-    setQuizFinished(true);
-    handleQuizCompletion();
-  }
-};
-  const handleQuizCompletion = async () => {
-  if (!user) return;
-
-  setRewardLoading(true);
-  setRewardMessage("");
-
-  try {
-    const quizId = `${language}-${difficulty}`;
-
-    const result = await awardQuizXP(
-  user.uid,
-  quizId,
-  score
-);
-
-    if (result.awarded) {
-      const badgeText = result.newBadges?.length
-        ? ` New badge unlocked: ${result.newBadges.join(", ")}!`
-        : "";
-      setRewardMessage(
-        `🎉 You earned ${result.earnedXP} XP! Total XP: ${result.totalXP}.${badgeText}`
-      );
+  const nextQuestion = () => {
+    if (questionIndex < questions.length - 1) {
+      setQuestionIndex((previousIndex) => previousIndex + 1);
+      setSelectedAnswer("");
+      setAnswerCorrect(false);
+      setShowFeedback(false);
     } else {
-      setRewardMessage("You have already received XP for this quiz.");
+      setQuizFinished(true);
+      handleQuizCompletion();
     }
-  } catch (error) {
-    console.error("XP reward error:", error);
-    setRewardMessage("Could not save your XP. Please try again later.");
-  } finally {
-    setRewardLoading(false);
-  }
-};
+  };
+
+  const handleQuizCompletion = async () => {
+    if (!user) return;
+
+    setRewardLoading(true);
+    setRewardMessage("");
+
+    try {
+      const result = await awardQuizXP(user.uid, language, difficulty, answers);
+      setScore(result.correctAnswers);
+
+      if (result.awarded) {
+        const badgeText = result.newBadges?.length
+          ? ` New badge unlocked: ${result.newBadges.join(", ")}!`
+          : "";
+        setRewardMessage(
+          `🎉 You earned ${result.earnedXP} XP! Total XP: ${result.totalXP}.${badgeText}`
+        );
+      } else {
+        setRewardMessage("You have already received XP for this quiz.");
+      }
+    } catch (error) {
+      console.error("XP reward error:", error);
+      setRewardMessage(error.message || "Could not save your XP. Please try again later.");
+    } finally {
+      setRewardLoading(false);
+    }
+  };
 
   const resetQuiz = () => {
     setQuestionIndex(0);
     setSelectedAnswer("");
     setScore(0);
+    setAnswers([]);
+    setAnswerCorrect(false);
+    setAnswerError("");
     setShowFeedback(false);
     setQuizFinished(false);
   };
@@ -443,16 +427,8 @@ const nextQuestion = () => {
                 {currentQuestion.options.map((option) => {
                   let optionClass = "";
 
-                  if (
-                    showFeedback &&
-                    option === currentQuestion.answer
-                  ) {
-                    optionClass = "correct-answer";
-                  } else if (
-                    showFeedback &&
-                    option === selectedAnswer
-                  ) {
-                    optionClass = "wrong-answer";
+                  if (showFeedback && option === selectedAnswer) {
+                    optionClass = answerCorrect ? "correct-answer" : "wrong-answer";
                   }
 
                   return (
@@ -460,7 +436,7 @@ const nextQuestion = () => {
                       key={option}
                       className={`answer-option ${optionClass}`}
                       onClick={() => handleAnswer(option)}
-                      disabled={showFeedback}
+                      disabled={showFeedback || answerChecking}
                     >
                       {option}
                     </button>
@@ -468,10 +444,12 @@ const nextQuestion = () => {
                 })}
               </div>
 
+              {answerChecking && <p>Checking your answer...</p>}
+              {answerError && <p className="quiz-feedback">{answerError}</p>}
               {showFeedback && (
                 <div className="quiz-feedback">
                   <h3>
-                    {selectedAnswer === currentQuestion.answer
+                    {answerCorrect
                       ? "🎉 Correct Answer!"
                       : "❌ Incorrect Answer"}
                   </h3>

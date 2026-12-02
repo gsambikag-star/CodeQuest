@@ -1,37 +1,32 @@
 import { useState } from "react";
 import { useAuth } from "../context/AuthContext";
-import { awardBossBattleXP } from "../services/userService";
+import { awardBossBattleXP, checkBossAnswer } from "../services/userService";
 import "./BossBattles.css";
 
 const bossQuestions = [
   {
     question: "What is the time complexity of binary search on a sorted array?",
     options: ["O(1)", "O(log n)", "O(n)", "O(n²)"],
-    answer: "O(log n)",
     explanation: "Binary search halves the remaining search space each step.",
   },
   {
     question: "Which JavaScript method creates a new array by transforming each item?",
     options: ["filter()", "map()", "push()", "pop()"],
-    answer: "map()",
     explanation: "map() applies a callback to each item and returns a new array.",
   },
   {
     question: "Which Python structure stores key-value pairs?",
     options: ["List", "Tuple", "Dictionary", "Set"],
-    answer: "Dictionary",
     explanation: "A dictionary stores values using unique keys.",
   },
   {
     question: "What does a function return when no return statement is provided in JavaScript?",
     options: ["null", "0", "undefined", "false"],
-    answer: "undefined",
     explanation: "A JavaScript function returns undefined by default.",
   },
   {
     question: "Which data structure follows Last In, First Out (LIFO)?",
     options: ["Queue", "Stack", "Tree", "Graph"],
-    answer: "Stack",
     explanation: "A stack removes the most recently added item first.",
   },
 ];
@@ -41,20 +36,37 @@ function BossBattles() {
   const [questionIndex, setQuestionIndex] = useState(0);
   const [selectedAnswer, setSelectedAnswer] = useState("");
   const [score, setScore] = useState(0);
+  const [answers, setAnswers] = useState([]);
+  const [answerCorrect, setAnswerCorrect] = useState(false);
+  const [answerChecking, setAnswerChecking] = useState(false);
+  const [answerError, setAnswerError] = useState("");
   const [showFeedback, setShowFeedback] = useState(false);
   const [finished, setFinished] = useState(false);
   const [rewardMessage, setRewardMessage] = useState("");
   const [saving, setSaving] = useState(false);
 
   const currentQuestion = bossQuestions[questionIndex];
-  const passed = score >= 4;
 
-  const chooseAnswer = (option) => {
-    if (showFeedback) return;
-    setSelectedAnswer(option);
-    setShowFeedback(true);
-    if (option === currentQuestion.answer) {
-      setScore((previous) => previous + 1);
+  const chooseAnswer = async (option) => {
+    if (showFeedback || answerChecking) return;
+
+    setAnswerChecking(true);
+    setAnswerError("");
+    try {
+      const result = await checkBossAnswer(questionIndex, option);
+      setSelectedAnswer(option);
+      setAnswerCorrect(result.correct);
+      setAnswers((previous) => [
+        ...previous.slice(0, questionIndex),
+        option,
+      ]);
+      setShowFeedback(true);
+      if (result.correct) setScore((previous) => previous + 1);
+    } catch (error) {
+      console.error("Boss answer check failed:", error);
+      setAnswerError(error.message || "Could not check your answer. Please try again.");
+    } finally {
+      setAnswerChecking(false);
     }
   };
 
@@ -62,28 +74,37 @@ function BossBattles() {
     if (questionIndex < bossQuestions.length - 1) {
       setQuestionIndex((previous) => previous + 1);
       setSelectedAnswer("");
+      setAnswerCorrect(false);
       setShowFeedback(false);
       return;
     }
 
     setFinished(true);
-    if (score >= 4 && user?.uid) {
-      setSaving(true);
-      try {
-        const result = await awardBossBattleXP(user.uid, "codequest-boss-1");
+    if (!user?.uid) return;
+
+    setSaving(true);
+    try {
+      const result = await awardBossBattleXP(
+        user.uid,
+        "codequest-boss-1",
+        answers
+      );
+      setScore(result.correctAnswers ?? 0);
+
+      if (!result.passed) {
+        setRewardMessage("Not quite! You need at least 4 correct answers out of 5 to defeat the boss. Try again!");
+      } else if (result.awarded) {
         setRewardMessage(
-          result.awarded
-            ? `🐉 Boss defeated! You earned ${result.earnedXP} XP. Total XP: ${result.totalXP}.`
-            : "You have already claimed the reward for this boss battle."
+          `🐉 Boss defeated! You earned ${result.earnedXP} XP. Total XP: ${result.totalXP}.`
         );
-      } catch (error) {
-        console.error("Boss battle reward failed:", error);
-        setRewardMessage("Your result was saved on screen, but the XP reward could not be saved. Please try again later.");
-      } finally {
-        setSaving(false);
+      } else {
+        setRewardMessage("You have already claimed the reward for this boss battle.");
       }
-    } else {
-      setRewardMessage("Not quite! You need at least 4 correct answers out of 5 to defeat the boss. Try again!");
+    } catch (error) {
+      console.error("Boss battle reward failed:", error);
+      setRewardMessage(error.message || "Your result could not be saved. Please try again later.");
+    } finally {
+      setSaving(false);
     }
   };
 
@@ -91,6 +112,9 @@ function BossBattles() {
     setQuestionIndex(0);
     setSelectedAnswer("");
     setScore(0);
+    setAnswers([]);
+    setAnswerCorrect(false);
+    setAnswerError("");
     setShowFeedback(false);
     setFinished(false);
     setRewardMessage("");
@@ -119,23 +143,26 @@ function BossBattles() {
             <div className="boss-options">
               {currentQuestion.options.map((option) => {
                 let className = "boss-option";
-                if (showFeedback && option === currentQuestion.answer) className += " correct";
-                else if (showFeedback && option === selectedAnswer) className += " incorrect";
+                if (showFeedback && option === selectedAnswer) {
+                  className += answerCorrect ? " correct" : " incorrect";
+                }
                 return (
                   <button
                     key={option}
                     className={className}
                     onClick={() => chooseAnswer(option)}
-                    disabled={showFeedback}
+                    disabled={showFeedback || answerChecking}
                   >
                     {option}
                   </button>
                 );
               })}
             </div>
+            {answerChecking && <p>Checking your answer...</p>}
+            {answerError && <p className="boss-feedback">{answerError}</p>}
             {showFeedback && (
               <div className="boss-feedback">
-                <strong>{selectedAnswer === currentQuestion.answer ? "Correct!" : "Not quite!"}</strong>
+                <strong>{answerCorrect ? "Correct!" : "Not quite!"}</strong>
                 <p>{currentQuestion.explanation}</p>
                 <button className="boss-primary-btn" onClick={nextQuestion}>
                   {questionIndex === bossQuestions.length - 1 ? "Finish Battle" : "Next Question →"}

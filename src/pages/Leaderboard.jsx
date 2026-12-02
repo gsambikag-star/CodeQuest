@@ -3,7 +3,6 @@ import { useAuth } from "../context/AuthContext";
 import {
   getLeaderboard,
   getUserProfile,
-  syncLeaderboardEntry,
 } from "../services/userService";
 import "./Leaderboard.css";
 
@@ -12,7 +11,6 @@ function Leaderboard() {
   const [entries, setEntries] = useState([]);
   const [profile, setProfile] = useState(null);
   const [loading, setLoading] = useState(true);
-  const [syncing, setSyncing] = useState(false);
   const [error, setError] = useState("");
 
   const loadLeaderboard = useCallback(async () => {
@@ -44,20 +42,6 @@ function Leaderboard() {
   );
   const ownRank = ownEntry ? entries.findIndex((entry) => entry.uid === user.uid) + 1 : null;
 
-  const handleSync = async () => {
-    setSyncing(true);
-    setError("");
-    try {
-      await syncLeaderboardEntry(user.uid);
-      await loadLeaderboard();
-    } catch (err) {
-      console.error("Leaderboard sync failed:", err);
-      setError("Your score could not be synced. Please check the Firestore rules.");
-    } finally {
-      setSyncing(false);
-    }
-  };
-
   return (
     <main className="leaderboard-page">
       <div className="leaderboard-shell">
@@ -73,9 +57,7 @@ function Leaderboard() {
             <strong>{ownRank ? `#${ownRank}` : "Not ranked yet"}</strong>
             <span>{profile?.username || "Your profile"} · {Number(profile?.xp || 0)} XP</span>
           </div>
-          <button onClick={handleSync} disabled={syncing}>
-            {syncing ? "Syncing..." : "Sync my score"}
-          </button>
+          <span>Scores update automatically when you earn XP.</span>
         </section>
 
         {error && <p className="leaderboard-error">{error}</p>}
