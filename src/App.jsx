@@ -14,6 +14,7 @@ import CodingProblems from "./pages/CodingProblems";
 import BossBattles from "./pages/BossBattles";
 import Leaderboard from "./pages/Leaderboard";
 import Analytics from "./pages/Analytics";
+import AIMentor from "./pages/AIMentor";
 
 
 function App() {
@@ -84,6 +85,15 @@ function App() {
           element={
             <ProtectedRoute>
               <Leaderboard />
+            </ProtectedRoute>
+          }
+        />
+
+        <Route
+          path="/ai-mentor"
+          element={
+            <ProtectedRoute>
+              <AIMentor />
             </ProtectedRoute>
           }
         />
